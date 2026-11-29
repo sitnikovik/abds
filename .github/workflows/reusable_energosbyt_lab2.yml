@@ -1,0 +1,168 @@
+name: Energosbyt Lab 2 Check (Reusable)
+
+on:
+  workflow_call:
+
+jobs:
+  lab1:
+    name: Lab 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout student repository
+        uses: actions/checkout@v4
+
+      - name: Checkout course repository
+        uses: actions/checkout@v4
+        with:
+          repository: sitnikovik/abds
+          path: course
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: course/autograder/go.mod
+          cache-dependency-path: course/autograder/go.sum
+
+      - name: Check required files
+        run: |
+          for f in docker-compose.yml Makefile .env.local; do
+            if [ ! -f "$f" ]; then
+              echo "::error::file $f is missing in the repository"
+              exit 1
+            fi
+          done
+
+      - name: Start services
+        run: make run
+
+      - name: Wait for the cluster
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:8123/ping > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::the cluster did not become ready"
+          exit 1
+
+      - name: Prepare data
+        timeout-minutes: 10
+        run: make setup
+
+      - name: Run the lab 1 checks
+        run: |
+          set -a
+          . ./.env.local
+          set +a
+          cd course/autograder
+          go run ./cmd/lab2 lab1
+
+      - name: Show service logs
+        if: always()
+        run: docker compose logs
+
+      - name: Stop services
+        if: always()
+        run: docker compose down -v
+
+  lab2:
+    name: Lab 2
+    needs: lab1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout student repository
+        uses: actions/checkout@v4
+
+      - name: Checkout course repository
+        uses: actions/checkout@v4
+        with:
+          repository: sitnikovik/abds
+          path: course
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: course/autograder/go.mod
+          cache-dependency-path: course/autograder/go.sum
+
+      - name: Check required files
+        run: |
+          for f in docker-compose.yml Makefile .env.local; do
+            if [ ! -f "$f" ]; then
+              echo "::error::file $f is missing in the repository"
+              exit 1
+            fi
+          done
+
+      - name: Start services
+        run: make run
+
+      - name: Wait for the cluster
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:8123/ping > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::the cluster did not become ready"
+          exit 1
+
+      - name: Prepare data
+        timeout-minutes: 10
+        run: make setup
+
+      - name: Wait for the application
+        run: |
+          set -a
+          . ./.env.local
+          set +a
+          for i in $(seq 1 30); do
+            if curl -fs "http://localhost:${APP_PORT}/ping" > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::the application did not become ready"
+          exit 1
+
+      - name: Smoke-run the streamer
+        timeout-minutes: 5
+        run: |
+          make streamer-start
+          n=0
+          p=0
+          for i in $(seq 1 30); do
+            n=$(docker compose exec -T energosbyt_ch1 clickhouse-client --query "SELECT count() FROM energosbyt.fact_meter_readings_dist" 2>/dev/null || echo 0)
+            p=$(docker compose exec -T energosbyt_ch1 clickhouse-client --query "SELECT count() FROM energosbyt.fact_payments_dist" 2>/dev/null || echo 0)
+            if [ "$n" -gt 0 ] && [ "$p" -gt 0 ]; then
+              break
+            fi
+            sleep 5
+          done
+          make streamer-stop
+          if [ "$n" -eq 0 ] || [ "$p" -eq 0 ]; then
+            echo "::error::the streamer produced no readings or payments in 150 seconds"
+            exit 1
+          fi
+
+      - name: Run the lab 2 checks
+        run: |
+          set -a
+          . ./.env.local
+          set +a
+          cd course/autograder
+          go run ./cmd/lab2 lab2
+
+      - name: Show service logs
+        if: always()
+        run: docker compose logs
+
+      - name: Stop services
+        if: always()
+        run: docker compose down -v

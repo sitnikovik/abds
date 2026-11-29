@@ -1,0 +1,11 @@
+name: Energosbyt Lab 1 Check (Reusable)
+
+on:
+  workflow_call:
+
+jobs:
+  lab1:
+    name: Lab 1
+    uses: ./.github/workflows/energosbyt.lab.yml
+    with:
+      lab: 1

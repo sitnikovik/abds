@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.0] - 2026-11-29
+
+### Added
+
+- Lab 2 assignment on migrating the energosbyt model to a ClickHouse cluster:
+  - Cluster stack of 3 shards × 2 replicas coordinated by ClickHouse Keeper, with Kafka and Grafana;
+  - Distributed wrappers over the replicated tables of the dims and the facts;
+  - HTTP service with readings and payments endpoints on the cluster;
+  - Kafka ingestion of meter readings and payments;
+  - Grafana dashboard over the cluster data;
+- Autograder for Lab 2:
+  - `cmd/lab2` command with a lab argument that runs the checks of lab 1 and lab 2 on the cluster stack;
+  - Cluster schema, data, topology, sharding and fixture steps;
+  - Payments and readings endpoint steps;
+  - Kafka consumers and streaming steps;
+  - Grafana dashboard step;
+  - Kafka and Grafana clients with fakes and query sequences for the step tests;
+- Reusable GitHub Actions workflows per lab, students select the lab with `LAB=N` in `.labrc`;
+- `make lab2` target for running the lab 2 checks against a local student project.
+
+### Changed
+
+- Updated `AGENTS.md` guidance on values, variables, lab binaries and workflows
+
 ## [2.3.0] - 2026-11-24
 
 ### Added

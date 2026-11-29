@@ -9,6 +9,9 @@ Guidance for AI agents working in this repository.
 - `lab/` contains student assignments. Each lab has a `README.md` (in Russian) that is the student-facing spec.
 - `prac/` contains seminar materials. Do not change `prac/` unless the task says so.
 - `autograder/` is a Go module that checks student solutions in GitHub Actions.
+- `dev/` contains local student project imitations for testing the autograder (not committed).
+- `make/lab.mk` provides `make labN` targets that bring up the dev student project,
+  prepare its data and run the autograder of lab N against it.
 
 ## Language
 
@@ -50,11 +53,12 @@ Guidance for AI agents working in this repository.
   and return the combined error from `Run`.
 - Do not write `if err != nil { return ... }` for assertions.
 - Each step is a package under `internal/step/...` with a `Run(ctx, vars) error` method.
-- Every step lives in its own package `internal/step/<group>/<operation>/` with exactly
-  the directory and file structure of `internal/step/invoices/list/`:
+- Every step lives in its own package `internal/step/<group>/<operation>/`:
   - `step.go` — the `Step` type with the constructor `NewStep`, `Name` and `Description`;
   - `run.go` — the `Run(ctx, vars) error` method;
   - `run_test.go` — the tests of the step in a `<operation>_test` package.
+- Steps with a table spec also have a `tables.go` with exported `Table`, `Column` and `Tables`
+  (see `internal/step/cluster/schema/tables.go` for the reference).
 - In step tests import the checked package with the alias `impl`.
 - Prefer kebab-case for step directory names with multiple words
   (`not-found`, `bad-request`, `invalid-date`),
@@ -63,11 +67,44 @@ Guidance for AI agents working in this repository.
   without separators (`notfound`, `badrequest`, `invaliddate`).
 - Pin the `buggles` version in `autograder/go.mod`. The framework is not stable yet.
 - ClickHouse access uses `github.com/ClickHouse/clickhouse-go/v2` over the native protocol.
-  - Declarative repo layer: `internal/repo/<entity>/<operation>/`.
-    Each operation has a constructor `NewX(db, opts...)` and a method `Run(ctx) error`.
-  - Inserts go through batches: `PrepareBatch`, `Append`, `Send`.
-  - Values are passed as query arguments, never concatenated into SQL.
-  - Table and column names live in `consts.go`.
+- Values are passed as query arguments, never concatenated into SQL.
+  The cluster name in `clusterAllReplicas(...)` and `remote(...)` is the only exception:
+  the table function accepts only a literal as its argument.
+
+### Values and variables
+
+- No package-level variables (`var`) in step packages.
+  Structured spec data is exported (`var Tables = ...Table{...}`) and is the only exception.
+- No private struct types in step packages.
+  If a step needs a data type, export it (`Table`, `Column`).
+- Table names live in the shared `internal/lab/lab2/table/` package as exported constants.
+  Other single-use values (minimums, thresholds, scalars) go inline at the point of use.
+- Every test case builds its own fake or input inline,
+  without shared helper variables across cases.
+
+### Lab binaries
+
+- One binary per lab: `cmd/lab1/`, `cmd/lab2/`, and so on.
+  Do not create `lab-X-regression` binaries.
+- `cmd/labN` accepts a lab argument (`go run ./cmd/labN labM` for M <= N)
+  to run the checks of lab M on the stack of lab N.
+  Without the argument it runs the checks of lab N only.
+- The composition for lab N lives in `internal/autograder/labN/steps.go`
+  and imports step packages directly.
+- `cmd/lab1/main.go` is frozen: it runs the original lab 1 checks
+  against the single-node stack and must not be modified.
+  The lab 1 checks on a cluster are the `lab1` mode of `cmd/lab2`.
+
+## Workflow
+
+- Each lab has its own reusable workflow: `reusable_energosbyt_labN.yml`.
+- The workflow runs jobs sequentially: lab1 → lab2 → ... → labN.
+  Each job starts the student's stack, runs the corresponding lab checks and stops the stack.
+- Students do not write workflow YAML files.
+  They set `LAB=N` in `.labrc` at the root of their repository,
+  and the template workflow reads it and calls the corresponding reusable workflow.
+- The lab 1 workflow for single-node submissions is `reusable_energosbyt_lab1.yml`
+  (aliasing `energosbyt.lab.yml` with `lab: 1`).
 
 ## Tests
 
@@ -96,3 +133,5 @@ Guidance for AI agents working in this repository.
   Must pass before a PR that touches `autograder/`.
 - `make -C autograder lint`: lint only.
 - `make -C autograder unit-test`: unit tests only.
+- `make labN`: brings up the dev student project (`dev/student/`),
+  prepares its data and runs the lab N autograder against it.

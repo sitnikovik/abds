@@ -9,8 +9,9 @@ on:
         type: string
 
 jobs:
-  lab:
-    name: Lab ${{ inputs.lab }}
+  lab1:
+    name: Lab 1
+    if: inputs.lab == '1'
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -46,7 +47,7 @@ jobs:
         timeout-minutes: 5
         run: make setup
 
-      - name: Run autograder
+      - name: Run the lab 1 checks
         run: |
           set -a
           . ./.env.local
@@ -58,7 +59,7 @@ jobs:
             sleep 2
           done
           cd course/autograder
-          go run ./cmd/lab${{ inputs.lab }}
+          go run ./cmd/lab1
 
       - name: Show service logs
         if: always()
@@ -67,3 +68,19 @@ jobs:
       - name: Stop services
         if: always()
         run: docker compose down -v
+
+  lab2:
+    name: Lab 2
+    if: inputs.lab == '2'
+    uses: ./.github/workflows/reusable_energosbyt_lab2.yml
+
+  unsupported:
+    name: Unsupported lab
+    if: inputs.lab != '1' && inputs.lab != '2'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Fail on an unsupported lab number
+        run: |
+          echo "::error::lab ${{ inputs.lab }} is not supported, only labs 1 and 2 exist"
+          exit 1

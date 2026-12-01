@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.1] - 2026-12-01
+
+### Fixed
+
+- Lab 2 CI: the universal `energosbyt.lab.yml` ran one generic job for every lab, so lab 2
+submissions were checked without the streamer smoke and the lab 1 regression. The workflow now
+routes the lab number: lab 1 runs inline, lab 2 calls `reusable_energosbyt_lab2.yml`,
+any other number fails with an explicit error
+
+### Changed
+
+- Added the workflow routing rule to the `AGENTS.md` guidance
+
 ## [2.4.0] - 2026-11-29
 
 ### Added

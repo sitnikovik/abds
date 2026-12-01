@@ -98,6 +98,10 @@ Guidance for AI agents working in this repository.
 ## Workflow
 
 - Each lab has its own reusable workflow: `reusable_energosbyt_labN.yml`.
+- The universal `energosbyt.lab.yml` routes the lab input to the per-lab flow:
+  lab 1 runs inline (calling `reusable_energosbyt_lab1.yml` back would cycle,
+  since that file is an alias of this one), lab 2 calls `reusable_energosbyt_lab2.yml`,
+  any other lab number fails with an explicit error.
 - The workflow runs jobs sequentially: lab1 → lab2 → ... → labN.
   Each job starts the student's stack, runs the corresponding lab checks and stops the stack.
 - Students do not write workflow YAML files.

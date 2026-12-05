@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.0] - 2026-12-05
+
+### Added
+
+- Seminar 6 on data marts and Apache Superset (`prac/06`):
+  - Superset 6.1.0 service with the `clickhouse-connect` driver baked into the image
+    (installed into the image uv-venv, since Superset ships no ClickHouse connector);
+    ClickHouse is connected through the `clickhousedb://` SQLAlchemy dialect with the
+    `prefer_column_name_to_alias=1` URL parameter, without which Superset temporal
+    charts fail on ClickHouse with the `215 NOT_AN_AGGREGATE` error;
+  - Demo mart `mart_monthly_consumption` following the full pattern:
+    a Replicated table on the cluster, a Distributed wrapper co-located with the facts,
+    a materialized view feeding new inserts and a batch backfill of history
+    (`GLOBAL LEFT JOIN`, since a plain join of two Distributed tables is denied);
+  - The mart carries a ready-made `realty_label` column for chart axes: ad-hoc SQL
+    in a Superset axis trips the adhoc type probe of the clickhouse-connect driver;
+  - Group assignment in 2 variants (consumption trends, payments and receivables)
+    with individual submission: students design the mart SQL together, and every
+    student runs their own stack and submits a screenshot of their own dashboard;
+  - `make demo-mart` and `make superset-wait` targets; `make setup` now generates
+    datasets, so it works from a fresh clone.
+
 ## [2.4.1] - 2026-12-01
 
 ### Fixed

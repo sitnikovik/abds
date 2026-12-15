@@ -22,8 +22,10 @@ type run struct {
 type Client struct {
 	// err is returned by every call when it is not nil.
 	err error
-	// dagErr is returned by DAG when it is not nil: the dag is not registered yet.
+	// dagErr is returned by DAG and DAGPaused when it is not nil: the dag is not registered yet.
 	dagErr error
+	// dagPaused is the state of every dag DAGPaused answers with.
+	dagPaused bool
 	// triggerErr is returned by Trigger when it is not nil.
 	triggerErr error
 	// states are the states every triggered run walks through, the last one repeats.
@@ -45,10 +47,17 @@ type Client struct {
 // Option configures a fake Client.
 type Option func(*Client)
 
-// WithDagError makes DAG fail with err: the dag is not registered yet.
+// WithDagError makes DAG and DAGPaused fail with err: the dag is not registered yet.
 func WithDagError(err error) Option {
 	return func(c *Client) {
 		c.dagErr = err
+	}
+}
+
+// WithDagPaused makes DAGPaused answer with paused.
+func WithDagPaused(paused bool) Option {
+	return func(c *Client) {
+		c.dagPaused = paused
 	}
 }
 
@@ -135,6 +144,17 @@ func (c *Client) DAG(_ context.Context, _ string, dagID string) error {
 		return fmt.Errorf("read the dag %s: %w", dagID, c.dagErr)
 	}
 	return nil
+}
+
+// DAGPaused tells whether the dag is paused and fails while the dag is not registered yet.
+func (c *Client) DAGPaused(_ context.Context, _ string, dagID string) (bool, error) {
+	if c.err != nil {
+		return false, c.err
+	}
+	if c.dagErr != nil {
+		return false, fmt.Errorf("read the dag %s: %w", dagID, c.dagErr)
+	}
+	return c.dagPaused, nil
 }
 
 // Unpause removes the pause of the dag and counts the call.

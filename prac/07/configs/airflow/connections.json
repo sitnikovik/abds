@@ -1,0 +1,11 @@
+{
+    "energosbyt_ch": {
+        "conn_type": "generic",
+        "description": "ClickHouse «Энергосбыта» (узел energosbyt_ch1, HTTP 8123)",
+        "host": "energosbyt_ch1",
+        "port": 8123,
+        "login": "default",
+        "password": "",
+        "schema": "energosbyt"
+    }
+}

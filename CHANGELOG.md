@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Seminar 7 on data pipeline orchestration with Apache Airflow (`prac/07`),
+  a demonstration seminar: the teacher runs the pipeline on stream,
+  students reproduce at home:
+  - the seminar 6 stack (3x2 ClickHouse cluster, Kafka, Superset,
+    datasets 2019-2026) plus Airflow 3.1.0 as in the term work: one
+    container with dag-processor, scheduler and api-server (:8081,
+    admin/admin), metadata in Postgres, the DAG arriving paused;
+  - `mart_readings` — the readings mart that seminar 6 never built
+    (its marts were MV-fed): Replicated + Distributed by `realty_id`,
+    created by `make schema`, filled by the DAG;
+  - the DAG `energosbyt_mart` in three tasks: `refresh_mart`
+    (TRUNCATE ON CLUSTER + INSERT with GLOBAL LEFT JOIN and
+    `insert_quorum=2`, without which a post-rebuild read loses rows
+    on a lagging replica), `validate_mart` (orphan readings and
+    fact-vs-mart parity), `notify` (an XCom summary); the full rebuild
+    makes the pipeline idempotent;
+  - the failure demo: `make demo-fail` plants an orphan reading,
+    `make demo-fix` removes it through the same run_sql.sh path with an
+    ON CLUSTER mutation (a lightweight DELETE does not work through
+    Distributed), then Clear from `refresh_mart`; `make demo-reset` is
+    the one-command pre-seminar reset of data and Airflow;
+  - `docs/PYTHON_CRASH_COURSE.md` and `docs/DAG_QUICKSTART.md`: the
+    Python/venv primer for Go and Java developers and a five-minute
+    first-DAG walkthrough.
+
 ## [2.5.0] - 2026-12-05
 
 ### Added

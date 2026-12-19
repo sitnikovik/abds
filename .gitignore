@@ -24,6 +24,9 @@ tmp/
 # Datasets
 *.dataset.*
 
+# Seminar 7: dispatcher files and reports are generated locally
+prac/07/data/
+
 # Python
 __pycache__/
 *.py[cod]

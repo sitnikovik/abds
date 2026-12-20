@@ -22,7 +22,7 @@ type clickhouseClient interface {
 type Step struct {
 	// db runs the queries against the system tables of every replica.
 	db clickhouseClient
-	
+
 	// database is the name of the database the student's tables live in.
 	database string
 }

@@ -20,3 +20,15 @@ lab2:
 	@$(MAKE) -C $(LAB2_DIR) run
 	@$(MAKE) -C $(LAB2_DIR) setup
 	@$(MAKE) -C $(LAB2_DIR) check2
+
+# Local student project of lab 3: the same project as lab 2 with Airflow and the billing dag added (dev/ is not committed).
+LAB3_DIR = dev/student
+
+# Brings up the orchestrated student project, prepares its data, smoke-runs the producer
+# and runs the lab 1, lab 2 and lab 3 checks of the stack sequentially.
+.PHONY: lab3
+lab3:
+	@test -d $(LAB3_DIR) || { echo "❌ $(LAB3_DIR) not found: create the local student project first"; exit 1; }
+	@$(MAKE) -C $(LAB3_DIR) run
+	@$(MAKE) -C $(LAB3_DIR) setup
+	@$(MAKE) -C $(LAB3_DIR) check3

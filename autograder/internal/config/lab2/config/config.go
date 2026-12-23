@@ -1,4 +1,4 @@
-// Package config loads the settings the lab 2 autograder needs to reach the student's cluster.
+// Package config loads the settings the autograder needs to reach the student's stack.
 package config
 
 import (
@@ -32,6 +32,21 @@ const (
 	keyGrafanaUser = "GRAFANA_USER"
 	// keyGrafanaPassword is the environment variable with the Grafana password.
 	keyGrafanaPassword = "GRAFANA_PASSWORD"
+	// keyAirflowPort is the environment variable with the Airflow port, optional and 8081 by default.
+	keyAirflowPort = "AIRFLOW_PORT"
+	// keyAirflowUser is the environment variable with the Airflow user name, optional and admin by default.
+	keyAirflowUser = "AIRFLOW_USER"
+	// keyAirflowPassword is the environment variable with the Airflow password, optional and admin by default.
+	keyAirflowPassword = "AIRFLOW_PASSWORD"
+)
+
+const (
+	// airflowPortDefault is the Airflow port used when AIRFLOW_PORT is not set.
+	airflowPortDefault = "8081"
+	// airflowUserDefault is the Airflow user used when AIRFLOW_USER is not set.
+	airflowUserDefault = "admin"
+	// airflowPasswordDefault is the Airflow password used when AIRFLOW_PASSWORD is not set.
+	airflowPasswordDefault = "admin"
 )
 
 // Config holds the settings of the student's application, ClickHouse cluster, Kafka and Grafana.
@@ -60,12 +75,20 @@ type Config struct {
 	grafanaUser string
 	// grafanaPassword is the Grafana password, it may be empty.
 	grafanaPassword string
+	// airflowPort is the port of the Airflow API server of lab 3.
+	airflowPort string
+	// airflowUser is the Airflow user name of lab 3.
+	airflowUser string
+	// airflowPassword is the Airflow password of lab 3, it may be empty.
+	airflowPassword string
 }
 
 // Load reads the settings using lookup, which has the same contract as os.LookupEnv.
 //
 // It returns an error if a required variable is missing or a port is not a valid number.
-// The ClickHouse and Grafana passwords are optional and may be empty.
+// The ClickHouse, Grafana and Airflow passwords are optional and may be empty,
+// and the Airflow settings are optional entirely: without AIRFLOW_PORT, AIRFLOW_USER
+// and AIRFLOW_PASSWORD the defaults of the seminar stack apply.
 func Load(lookup func(key string) (string, bool)) (Config, error) {
 	required := []string{
 		keyAppPort,
@@ -95,6 +118,22 @@ func Load(lookup func(key string) (string, bool)) (Config, error) {
 	}
 	chPassword, _ := lookup(keyClickHousePassword)
 	grafanaPassword, _ := lookup(keyGrafanaPassword)
+	airflowPort := airflowPortDefault
+	if val, ok := lookup(keyAirflowPort); ok && val != "" {
+		airflowPort = val
+	}
+	err := baseconfig.ValidatePort(airflowPort)
+	if err != nil {
+		return Config{}, fmt.Errorf("environment variable %s: %w", keyAirflowPort, err)
+	}
+	airflowUser := airflowUserDefault
+	if val, ok := lookup(keyAirflowUser); ok && val != "" {
+		airflowUser = val
+	}
+	airflowPassword := airflowPasswordDefault
+	if val, ok := lookup(keyAirflowPassword); ok && val != "" {
+		airflowPassword = val
+	}
 	return Config{
 		appPort:         env[keyAppPort],
 		chHost:          env[keyClickHouseHost],
@@ -108,6 +147,9 @@ func Load(lookup func(key string) (string, bool)) (Config, error) {
 		grafanaPort:     env[keyGrafanaPort],
 		grafanaUser:     env[keyGrafanaUser],
 		grafanaPassword: grafanaPassword,
+		airflowPort:     airflowPort,
+		airflowUser:     airflowUser,
+		airflowPassword: airflowPassword,
 	}, nil
 }
 
@@ -154,4 +196,19 @@ func (c Config) GrafanaUser() string {
 // GrafanaPassword returns the Grafana password, it may be empty.
 func (c Config) GrafanaPassword() string {
 	return c.grafanaPassword
+}
+
+// AirflowPort returns the port of the Airflow API server of lab 3.
+func (c Config) AirflowPort() string {
+	return c.airflowPort
+}
+
+// AirflowUser returns the Airflow user name of lab 3.
+func (c Config) AirflowUser() string {
+	return c.airflowUser
+}
+
+// AirflowPassword returns the Airflow password of lab 3, it may be empty.
+func (c Config) AirflowPassword() string {
+	return c.airflowPassword
 }

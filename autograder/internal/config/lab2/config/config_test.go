@@ -70,6 +70,52 @@ func TestLoad(t *testing.T) {
 		)
 	})
 
+	t.Run("reads the airflow settings of lab 3", func(t *testing.T) {
+		t.Parallel()
+		vals := vars()
+		vals["AIRFLOW_PORT"] = "8081"
+		vals["AIRFLOW_USER"] = "airflow"
+		vals["AIRFLOW_PASSWORD"] = "secret"
+		cfg, err := config.Load(env.NewLookup(vals))
+		assert.NoError(
+			t,
+			expect.All(
+				checkerr.NoError(err),
+				strings.Equal(cfg.AirflowPort(), "8081"),
+				strings.Equal(cfg.AirflowUser(), "airflow"),
+				strings.Equal(cfg.AirflowPassword(), "secret"),
+			),
+		)
+	})
+
+	t.Run("defaults the airflow settings of lab 3 when they are not set", func(t *testing.T) {
+		t.Parallel()
+		cfg, err := config.Load(env.NewLookup(vars()))
+		assert.NoError(
+			t,
+			expect.All(
+				checkerr.NoError(err),
+				strings.Equal(cfg.AirflowPort(), "8081"),
+				strings.Equal(cfg.AirflowUser(), "admin"),
+				strings.Equal(cfg.AirflowPassword(), "admin"),
+			),
+		)
+	})
+
+	t.Run("fails when the airflow port is not a number", func(t *testing.T) {
+		t.Parallel()
+		vals := vars()
+		vals["AIRFLOW_PORT"] = "8081x"
+		_, err := config.Load(env.NewLookup(vals))
+		assert.NoError(
+			t,
+			checkerr.Contains(
+				err,
+				"environment variable AIRFLOW_PORT",
+			),
+		)
+	})
+
 	t.Run("fails when a required variable is missing", func(t *testing.T) {
 		t.Parallel()
 		vals := vars()

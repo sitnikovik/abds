@@ -43,9 +43,9 @@ func Steps(
 	database := cfg.ClickHouseDatabase()
 	airflowCli := airflow.NewClient(
 		httpCli,
-		"localhost:8081",
-		"admin",
-		"admin",
+		"localhost:"+cfg.AirflowPort(),
+		cfg.AirflowUser(),
+		cfg.AirflowPassword(),
 	)
 	return []step.Step{
 		billingSchema.NewStep(

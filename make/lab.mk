@@ -32,3 +32,14 @@ lab3:
 	@$(MAKE) -C $(LAB3_DIR) run
 	@$(MAKE) -C $(LAB3_DIR) setup
 	@$(MAKE) -C $(LAB3_DIR) check3
+
+# Local reference implementation of the term work "Log collection system" (dev/ is not committed).
+TERM_DIR = dev/term
+
+# Brings up the term work reference, prepares its data and runs the term work autograder against it.
+.PHONY: termlogging
+termlogging:
+	@test -d $(TERM_DIR) || { echo "❌ $(TERM_DIR) not found: create the local term work reference first"; exit 1; }
+	@$(MAKE) -C $(TERM_DIR) run
+	@$(MAKE) -C $(TERM_DIR) setup
+	@$(MAKE) -C $(TERM_DIR) checkterm

@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+
+- Lab 3 assignment on orchestrating the energosbyt pipeline with Apache Airflow:
+  - Airflow 3.1.0 on the lab 2 stack: api-server with the UI, the scheduler
+    and the dag-processor, metadata in Postgres, the ClickHouse connection
+    imported on start;
+  - `mart_billing` — the month collectability mart per object (Replicated,
+    partitioned by `toYYYYMM(billing_month)`) and the `bad_payments`
+    quarantine, both created by the existing `make schema`;
+  - the DAG `energosbyt_billing` in six tasks: the month from
+    `data_interval_start`, the partition rebuild, the two-layer validate,
+    the `@task.branch` fork into the quarantine or the publish path;
+  - new `AIRFLOW_PORT`, `AIRFLOW_USER` and `AIRFLOW_PASSWORD` variables
+    of `.env.local` for reaching the Airflow API;
+- Autograder for Lab 3:
+  - `cmd/lab3` command with a lab argument that runs the checks of lab 1,
+    lab 2 and lab 3 on the orchestrated stack;
+  - Billing schema and month data steps;
+  - Airflow dag registered, month run, backfill, idempotent and quarantine
+    steps;
+  - Airflow client and the billing month calendar, with fakes for the step
+    tests;
+- `reusable_energosbyt_lab3.yml` runs the three labs sequentially,
+  `energosbyt.lab.yml` routes `LAB=3` to it;
+- `make lab3` target for running the lab 3 checks against a local student
+  project.
+
 ## [2.6.0] - 2026-12-19
 
 ### Added

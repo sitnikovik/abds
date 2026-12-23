@@ -74,13 +74,18 @@ jobs:
     if: inputs.lab == '2'
     uses: ./.github/workflows/reusable_energosbyt_lab2.yml
 
+  lab3:
+    name: Lab 3
+    if: inputs.lab == '3'
+    uses: ./.github/workflows/reusable_energosbyt_lab3.yml
+
   unsupported:
     name: Unsupported lab
-    if: inputs.lab != '1' && inputs.lab != '2'
+    if: inputs.lab != '1' && inputs.lab != '2' && inputs.lab != '3'
     runs-on: ubuntu-latest
 
     steps:
       - name: Fail on an unsupported lab number
         run: |
-          echo "::error::lab ${{ inputs.lab }} is not supported, only labs 1 and 2 exist"
+          echo "::error::lab ${{ inputs.lab }} is not supported, only labs 1, 2 and 3 exist"
           exit 1

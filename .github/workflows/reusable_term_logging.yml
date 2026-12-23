@@ -1,0 +1,88 @@
+name: Term Logging
+
+on:
+  workflow_call:
+
+jobs:
+  term_logging:
+    name: Term logging
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout student repository
+        uses: actions/checkout@v4
+
+      - name: Checkout course repository
+        uses: actions/checkout@v4
+        with:
+          repository: sitnikovik/abds
+          path: course
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: course/autograder/go.mod
+          cache-dependency-path: course/autograder/go.sum
+
+      - name: Check required files
+        run: |
+          for f in docker-compose.yml Makefile .env.local .termrc; do
+            if [ ! -f "$f" ]; then
+              echo "::error::file $f is missing in the repository"
+              exit 1
+            fi
+          done
+          grep -qx 'TERM=logging' .termrc || {
+            echo "::error::.termrc must contain TERM=logging"
+            exit 1
+          }
+
+      - name: Start services
+        run: make run
+
+      - name: Wait for the cluster
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:8123/ping > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::the cluster did not become ready"
+          exit 1
+
+      - name: Prepare data
+        timeout-minutes: 10
+        run: make setup
+
+      - name: Wait for the application
+        run: |
+          set -a
+          . ./.env.local
+          set +a
+          for i in $(seq 1 30); do
+            if curl -fs "http://localhost:${APP_PORT}/ping" > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::the application did not become ready"
+          exit 1
+
+      - name: Run the term work checks
+        run: |
+          set -a
+          . ./.env.local
+          set +a
+          export STUDENT_REPO="${GITHUB_WORKSPACE}"
+          cd course/autograder
+          go run ./cmd/termlogging
+
+      - name: Show service logs
+        if: always()
+        run: docker compose logs
+
+      - name: Stop services
+        if: always()
+        run: docker compose down -v

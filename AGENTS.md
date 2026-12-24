@@ -110,6 +110,29 @@ Guidance for AI agents working in this repository.
 - The lab 1 workflow for single-node submissions is `reusable_energosbyt_lab1.yml`
   (aliasing `energosbyt.lab.yml` with `lab: 1`).
 
+## Term works
+
+- A term work lives in `term/<topic>/`: `term/logging/` is the spec
+  of the course project "Log collection system" and the source of truth
+  for its checks, the same way a lab README is.
+- The autograder binary of a term work is `cmd/<term><topic>`
+  (`cmd/termlogging` for `TERM=logging`); it takes no lab argument
+  and runs no lab regressions: a term work is standalone.
+- The composition for a term work lives in `internal/autograder/<term>/steps.go`
+  (`internal/autograder/term/steps.go`), the config in `internal/config/<term>/config/`
+  and the fixed names in `internal/lab/<term>/table/`.
+- The steps of a term work live in their own group `internal/step/term/<operation>/`;
+  the lab step groups are tied to the lab tables and are not reused,
+  only `ping` is shared.
+- The workflow of a term work is `reusable_term_logging.yml`: one job
+  that starts the stack, runs `make setup` and the term checks.
+  The universal lab router `energosbyt.lab.yml` is NOT extended for term works:
+  students call the reusable workflow directly
+  (`sitnikovik/abds/.github/workflows/reusable_term_logging.yml@master`).
+- Students set `TERM=logging` in `.termrc` at the root of their repository.
+  The workflow checks the file and exports `STUDENT_REPO`
+  so the checks can run `docker compose` and `make` in the student's repository.
+
 ## Tests
 
 - Express every expectation with `buggles`. Use testify only as the `t` binding via `assert.NoError`.
@@ -139,3 +162,5 @@ Guidance for AI agents working in this repository.
 - `make -C autograder unit-test`: unit tests only.
 - `make labN`: brings up the dev student project (`dev/student/`),
   prepares its data and runs the lab N autograder against it.
+- `make termlogging`: brings up the local term work reference (`dev/term/`),
+  prepares its data and runs the term work autograder against it.

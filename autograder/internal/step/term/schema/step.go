@@ -41,5 +41,5 @@ func (s Step) Name() string {
 
 // Description returns a brief explanation of what the step checks.
 func (s Step) Description() string {
-	return "Checks that the database and the logs table exist on every node with a Replicated engine, a logs_dist wrapper and the columns of the spec."
+	return "Checks that the database and the logs table exist on every node with a Replicated engine, a logs_dist wrapper, the columns of the spec and no Nullable columns in the database."
 }

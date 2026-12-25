@@ -67,6 +67,7 @@ func fake() *clickhouse.Client {
 	return clickhouse.NewClient(
 		clickhouse.WithStrings("system.databases", databases()),
 		clickhouse.WithStrings("system.tables", engines()),
+		clickhouse.WithStrings("type LIKE ?", nil),
 		clickhouse.WithStrings("system.columns", columns()),
 	)
 }
@@ -204,6 +205,28 @@ func TestStep_Run(t *testing.T) {
 		assert.NoError(
 			t,
 			checkerr.Contains(err, "host clickhouse-1 columns of the logs table"),
+		)
+	})
+
+	t.Run("fails when the database has a column of a Nullable type", func(t *testing.T) {
+		t.Parallel()
+		err := impl.
+			NewStep(
+				clickhouse.NewClient(
+					clickhouse.WithStrings("system.databases", databases()),
+					clickhouse.WithStrings("system.tables", engines()),
+					clickhouse.WithStrings("type LIKE ?", [][]string{{"clickhouse-1", "2"}}),
+					clickhouse.WithStrings("system.columns", columns()),
+				),
+				"logging",
+			).
+			Run(
+				context.Background(),
+				step.NewVariables(),
+			)
+		assert.NoError(
+			t,
+			checkerr.Contains(err, "columns of Nullable types in the database"),
 		)
 	})
 

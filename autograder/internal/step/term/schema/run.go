@@ -16,11 +16,13 @@ import (
 // replicatedPrefix is the prefix of the engine names of the Replicated table family.
 const replicatedPrefix = "Replicated"
 
-// Run reads the databases, the engines and the columns of every replica of the cluster and checks them against the spec.
+// Run reads the databases, the engines, the columns and the Nullable columns
+// of every replica of the cluster and checks them against the spec.
 //
 // It returns an error if a query fails, a node misses the database,
-// the logs table is not replicated, the wrapper is missing
-// or any column of the logs table does not match the spec on any replica.
+// the logs table is not replicated, the wrapper is missing,
+// any column of the logs table does not match the spec on any replica
+// or any column of the database is Nullable.
 func (s Step) Run(
 	ctx context.Context,
 	_ step.Variables,
@@ -65,6 +67,21 @@ func (s Step) Run(
 	)
 	if err != nil {
 		return fmt.Errorf("read the columns of the logs table: %w", err)
+	}
+	nullables, err := s.db.Strings(
+		ctx,
+		fmt.Sprintf(
+			"SELECT hostName() AS host, toString(count()) "+
+				"FROM clusterAllReplicas('%s', system.columns) WHERE database = ? AND type LIKE ? "+
+				"GROUP BY hostName() AS host",
+			table.Cluster,
+		),
+		2,
+		s.database,
+		"Nullable%",
+	)
+	if err != nil {
+		return fmt.Errorf("read the Nullable columns of the database: %w", err)
 	}
 	engineOf := make(map[string]map[string]string)
 	for _, row := range engines {
@@ -146,6 +163,22 @@ func (s Step) Run(
 			)
 		}
 	}
+	checks = append(
+		checks,
+		errs.Wrap(
+			number.Equal(len(nullables), 0),
+			"columns of Nullable types in the database",
+		),
+	)
+	for _, row := range nullables {
+		checks = append(
+			checks,
+			errs.Wrap(
+				strings.Equal(row[1], "0"),
+				fmt.Sprintf("host %s columns of Nullable types", row[0]),
+			),
+		)
+	}
 	return expect.All(checks[0], checks[1:]...)
 }
 
@@ -160,4 +193,3 @@ func isReplicated(engine string) error {
 	}
 	return nil
 }
-

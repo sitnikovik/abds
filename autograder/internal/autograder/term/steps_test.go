@@ -57,7 +57,7 @@ func TestSteps(t *testing.T) {
 		assert.NoError(
 			t,
 			expect.All(
-				number.Equal(len(steps), 25),
+				number.Equal(len(steps), 26),
 				strings.Equal(steps[0].Name(), "ping"),
 				strings.Equal(steps[1].Name(), "cluster topology"),
 				strings.Equal(steps[2].Name(), "cluster schema"),
@@ -79,10 +79,11 @@ func TestSteps(t *testing.T) {
 				strings.Equal(steps[18].Name(), "marts fill"),
 				strings.Equal(steps[19].Name(), "dead service"),
 				strings.Equal(steps[20].Name(), "error spike"),
-				strings.Equal(steps[21].Name(), "superset ready"),
-				strings.Equal(steps[22].Name(), "superset dashboard"),
-				strings.Equal(steps[23].Name(), "superset datasets"),
-				strings.Equal(steps[24].Name(), "broker outage"),
+				strings.Equal(steps[21].Name(), "mart views"),
+				strings.Equal(steps[22].Name(), "superset ready"),
+				strings.Equal(steps[23].Name(), "superset dashboard"),
+				strings.Equal(steps[24].Name(), "superset datasets"),
+				strings.Equal(steps[25].Name(), "broker outage"),
 			),
 		)
 	})

@@ -26,8 +26,9 @@ import (
 	"github.com/sitnikovik/abds/autograder/internal/step/term/lag"
 	"github.com/sitnikovik/abds/autograder/internal/step/term/martdead"
 	"github.com/sitnikovik/abds/autograder/internal/step/term/martfill"
-	"github.com/sitnikovik/abds/autograder/internal/step/term/martspike"
 	"github.com/sitnikovik/abds/autograder/internal/step/term/marts"
+	"github.com/sitnikovik/abds/autograder/internal/step/term/martspike"
+	"github.com/sitnikovik/abds/autograder/internal/step/term/martviews"
 	"github.com/sitnikovik/abds/autograder/internal/step/term/parsebroken"
 	"github.com/sitnikovik/abds/autograder/internal/step/term/parseclf"
 	"github.com/sitnikovik/abds/autograder/internal/step/term/parsejson"
@@ -160,6 +161,10 @@ func Steps(
 			database,
 		),
 		martspike.NewStep(
+			db,
+			database,
+		),
+		martviews.NewStep(
 			db,
 			database,
 		),

@@ -17,8 +17,8 @@ import (
 	"github.com/sitnikovik/abds/autograder/internal/step"
 	impl "github.com/sitnikovik/abds/autograder/internal/step/term/parsebroken"
 	"github.com/sitnikovik/abds/autograder/internal/test/fake/clickhouse"
-	fakekafka "github.com/sitnikovik/abds/autograder/internal/test/fake/kafka"
 	"github.com/sitnikovik/abds/autograder/internal/test/fake/httpclient"
+	fakekafka "github.com/sitnikovik/abds/autograder/internal/test/fake/kafka"
 )
 
 // db returns the fake ClickHouse client with the healthy canary and an empty garbage count.
@@ -54,10 +54,11 @@ func TestStep_Run(t *testing.T) {
 			t,
 			expect.All(
 				checkerr.NoError(err),
-				number.Equal(len(sent), 4),
+				number.Equal(len(sent), 5),
 				checkstr.Contains(sent[0], `"format":"json"`),
 				checkstr.Contains(sent[1], `"format":"syslog"`),
-				checkstr.Contains(sent[2], `"format":"xml"`),
+				checkstr.Contains(sent[2], `"format":"clf"`),
+				checkstr.Contains(sent[3], `"format":"xml"`),
 			),
 		)
 	})

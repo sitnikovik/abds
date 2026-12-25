@@ -40,6 +40,10 @@ func (s Step) Run(
 			"this is not a syslog line " + garbage,
 		},
 		{
+			"clf",
+			"this is not a clf line " + garbage,
+		},
+		{
 			"xml",
 			fmt.Sprintf(
 				`{"created_at":"2027-06-01T12:00:00Z","level":"debug","source":%q,"message":%q}`,

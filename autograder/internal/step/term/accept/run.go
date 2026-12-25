@@ -18,8 +18,11 @@ import (
 )
 
 const (
-	// nullJSON is the JSON literal of a Nullable column without a value.
-	nullJSON = "null"
+	// zeroNumber is the JSON literal of a numeric column without a value.
+	zeroNumber = "0"
+
+	// zeroString is the JSON literal of a string column without a value.
+	zeroString = `""`
 
 	// controlCount is the number of the control logs the step sends through the API.
 	controlCount = 4
@@ -250,7 +253,7 @@ func (s Step) checkStored(
 			errs.Wrap(strings.Equal(string(full.DurationMs), "5000"), "the full control log duration_ms"),
 			errs.Wrap(strings.Equal(string(full.HTTPStatusCode), "504"), "the full control log http_status_code"),
 			errs.Wrap(strings.Equal(string(full.ErrorType), `"TimeoutException"`), "the full control log error_type"),
-			errs.Wrap(strings.Equal(string(full.StackTrace), nullJSON), "the full control log stack_trace"),
+			errs.Wrap(strings.Equal(string(full.StackTrace), zeroString), "the full control log stack_trace"),
 		)
 	}
 	if twoIdx >= 0 {
@@ -266,11 +269,11 @@ func (s Step) checkStored(
 			errs.Wrap(strings.Equal(two.Environment, "production"), "the minimal control log environment"),
 			errs.Wrap(strings.Equal(two.Message, twoMessage), "the minimal control log message"),
 			errs.Wrap(strings.Equal(two.Format, "json"), "the minimal control log format"),
-			errs.Wrap(strings.Equal(string(two.UserID), nullJSON), "the minimal control log user_id"),
-			errs.Wrap(strings.Equal(string(two.DurationMs), nullJSON), "the minimal control log duration_ms"),
-			errs.Wrap(strings.Equal(string(two.HTTPStatusCode), nullJSON), "the minimal control log http_status_code"),
-			errs.Wrap(strings.Equal(string(two.ErrorType), nullJSON), "the minimal control log error_type"),
-			errs.Wrap(strings.Equal(string(two.StackTrace), nullJSON), "the minimal control log stack_trace"),
+			errs.Wrap(strings.Equal(string(two.UserID), zeroNumber), "the minimal control log user_id"),
+			errs.Wrap(strings.Equal(string(two.DurationMs), zeroNumber), "the minimal control log duration_ms"),
+			errs.Wrap(strings.Equal(string(two.HTTPStatusCode), zeroNumber), "the minimal control log http_status_code"),
+			errs.Wrap(strings.Equal(string(two.ErrorType), zeroString), "the minimal control log error_type"),
+			errs.Wrap(strings.Equal(string(two.StackTrace), zeroString), "the minimal control log stack_trace"),
 		)
 	}
 	return stored

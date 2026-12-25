@@ -33,19 +33,19 @@ func stored() string {
 		`{"id":11,"created_at":"2027-06-01T12:00:00Z","received_at":"2027-06-01T12:00:01Z","level":"debug",` +
 		`"source":"autograder-api-test","host":"autograder-host","environment":"production",` +
 		`"message":"Api marker test full","format":"json","user_id":1001,"duration_ms":5000,` +
-		`"http_status_code":504,"error_type":"TimeoutException","stack_trace":null},` +
+		`"http_status_code":504,"error_type":"TimeoutException","stack_trace":""},` +
 		`{"id":12,"created_at":"2027-06-01T12:00:02Z","received_at":"2027-06-01T12:00:03Z","level":"debug",` +
 		`"source":"autograder-api-test","host":"","environment":"production",` +
-		`"message":"Api marker test one","format":"json","user_id":null,"duration_ms":null,` +
-		`"http_status_code":null,"error_type":null,"stack_trace":null},` +
+		`"message":"Api marker test one","format":"json","user_id":0,"duration_ms":0,` +
+		`"http_status_code":0,"error_type":"","stack_trace":""},` +
 		`{"id":13,"created_at":"2027-06-01T12:00:04Z","received_at":"2027-06-01T12:00:05Z","level":"error",` +
 		`"source":"autograder-api-test","host":"","environment":"production",` +
-		`"message":"Api marker test two","format":"json","user_id":null,"duration_ms":null,` +
-		`"http_status_code":null,"error_type":null,"stack_trace":null},` +
+		`"message":"Api marker test two","format":"json","user_id":0,"duration_ms":0,` +
+		`"http_status_code":0,"error_type":"","stack_trace":""},` +
 		`{"id":14,"created_at":"2027-06-01T12:00:04Z","received_at":"2027-06-01T12:00:05Z","level":"error",` +
 		`"source":"autograder-api-test","host":"","environment":"production",` +
-		`"message":"Api marker test three","format":"json","user_id":null,"duration_ms":null,` +
-		`"http_status_code":null,"error_type":null,"stack_trace":null}` +
+		`"message":"Api marker test three","format":"json","user_id":0,"duration_ms":0,` +
+		`"http_status_code":0,"error_type":"","stack_trace":""}` +
 		`]}`
 }
 

@@ -15,9 +15,11 @@ import (
 	"github.com/sitnikovik/abds/autograder/internal/step"
 )
 
-// Run sends a JSON control envelope and polls the stored row until its columns match the spec.
+// Run sends two JSON control envelopes to the raw topic and checks the parsed columns of the stored rows.
 //
-// It returns an error if the envelope cannot be sent, the stored row does not arrive in time
+// The first line carries every field and must be parsed into the exact values.
+// The second line omits the optional fields and must be parsed into the zero values.
+// It returns an error if an envelope cannot be sent, a stored row does not arrive in time
 // or any parsed column does not match the spec.
 func (s Step) Run(
 	ctx context.Context,
@@ -28,47 +30,33 @@ func (s Step) Run(
 		marker = fmt.Sprintf("agj%d", time.Now().UnixNano())
 	}
 	raw, err := json.Marshal(map[string]any{
-		"created_at":      "2027-06-01T12:00:00Z",
-		"level":           "debug",
-		"source":          "autograder-json-" + marker,
-		"host":            "autograder-json-host",
-		"environment":     "autograder-json-env",
-		"message":         "Json marker " + marker,
-		"user_id":         1001,
-		"duration_ms":    5000,
+		"created_at":       "2027-06-01T12:00:00Z",
+		"level":            "debug",
+		"source":           "autograder-json-" + marker,
+		"host":             "autograder-json-host",
+		"environment":      "autograder-json-env",
+		"message":          "Json marker " + marker,
+		"user_id":          1001,
+		"duration_ms":      5000,
 		"http_status_code": 504,
-		"error_type":     "TimeoutException",
-		"stack_trace":     "panic: autograder",
+		"error_type":       "TimeoutException",
+		"stack_trace":      "panic: autograder",
 	})
 	if err != nil {
 		return fmt.Errorf("encode the control line: %w", err)
 	}
-	envelope, err := json.Marshal(map[string]string{
-		"source":      "envelope-source-ignored",
-		"host":        "envelope-host-ignored",
-		"environment": "environment-env-ignored",
-		"format":      "json",
-		"raw":         string(raw),
-	})
-	if err != nil {
-		return fmt.Errorf("encode the control envelope: %w", err)
-	}
-	err = s.queue.Send(table.TopicRaw, string(envelope))
-	if err != nil {
-		return fmt.Errorf("send the control envelope: %w", err)
-	}
-	query := fmt.Sprintf(
+	fullQuery := fmt.Sprintf(
 		"SELECT source, toString(level), toString(created_at), host, environment, toString(format), "+
-			"ifNull(toString(user_id), 'null'), ifNull(toString(duration_ms), 'null'), "+
-			"ifNull(toString(http_status_code), 'null'), ifNull(error_type, 'null'), ifNull(stack_trace, 'null') "+
+			"toString(user_id), toString(duration_ms), toString(http_status_code), error_type, stack_trace "+
 			"FROM %s.%s WHERE message = ?",
 		s.database,
 		table.LogsDistributed,
 	)
-	return s.waitRow(
+	err = s.sendAndCheck(
 		ctx,
-		query,
+		fullQuery,
 		11,
+		string(raw),
 		"Json marker "+marker,
 		[]string{
 			"autograder-json-" + marker,
@@ -84,6 +72,62 @@ func (s Step) Run(
 			"panic: autograder",
 		},
 	)
+	if err != nil {
+		return err
+	}
+	zeroLine, err := json.Marshal(map[string]any{
+		"created_at": "2027-06-01T12:01:00Z",
+		"level":      "info",
+		"source":     "autograder-zero-" + marker,
+		"message":    "Json zero marker " + marker,
+	})
+	if err != nil {
+		return fmt.Errorf("encode the zero control line: %w", err)
+	}
+	zeroQuery := fmt.Sprintf(
+		"SELECT toString(user_id), toString(duration_ms), toString(http_status_code), error_type, stack_trace "+
+			"FROM %s.%s WHERE message = ?",
+		s.database,
+		table.LogsDistributed,
+	)
+	return s.sendAndCheck(
+		ctx,
+		zeroQuery,
+		5,
+		string(zeroLine),
+		"Json zero marker "+marker,
+		[]string{"0", "0", "0", "", ""},
+	)
+}
+
+// sendAndCheck wraps the raw line into a JSON envelope, sends it to the raw topic
+// and polls the stored row with marker until its columns hold expected.
+//
+// It returns an error if the envelope cannot be sent, the stored row does not arrive in time
+// or any parsed column does not match.
+func (s Step) sendAndCheck(
+	ctx context.Context,
+	query string,
+	columns int,
+	raw string,
+	marker string,
+	expected []string,
+) error {
+	envelope, err := json.Marshal(map[string]string{
+		"source":      "envelope-source-ignored",
+		"host":        "envelope-host-ignored",
+		"environment": "environment-env-ignored",
+		"format":      "json",
+		"raw":         raw,
+	})
+	if err != nil {
+		return fmt.Errorf("encode the control envelope: %w", err)
+	}
+	err = s.queue.Send(table.TopicRaw, string(envelope))
+	if err != nil {
+		return fmt.Errorf("send the control envelope: %w", err)
+	}
+	return s.waitRow(ctx, query, columns, marker, expected)
 }
 
 // waitRow polls the query for the control row until its columns hold the expected values.

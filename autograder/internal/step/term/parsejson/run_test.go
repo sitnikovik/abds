@@ -38,17 +38,25 @@ func row() [][]string {
 	}
 }
 
+// zeroRow returns the stored row the parser must produce for the line without the optional fields.
+func zeroRow() [][]string {
+	return [][]string{
+		{"0", "0", "0", "", ""},
+	}
+}
+
 func TestStep_Run(t *testing.T) {
 	t.Parallel()
 
-	t.Run("passes on the row with every parsed column", func(t *testing.T) {
+	t.Run("passes on the rows with every parsed column and the zero values", func(t *testing.T) {
 		t.Parallel()
 		queue := fakekafka.NewClient(nil)
 		err := impl.
 			NewStep(
 				queue,
 				clickhouse.NewClient(
-					clickhouse.WithStrings("WHERE message = ?", row()),
+					clickhouse.WithStrings("SELECT source, toString(level)", row()),
+					clickhouse.WithStrings("SELECT toString(user_id)", zeroRow()),
 				),
 				"logging",
 				impl.WithMarker("test"),
@@ -62,8 +70,10 @@ func TestStep_Run(t *testing.T) {
 			t,
 			expect.All(
 				checkerr.NoError(err),
-				number.Equal(len(sent), 1),
+				number.Equal(len(sent), 2),
 				checkstr.Contains(sent[0], `"format":"json"`),
+				checkstr.Contains(sent[1], `"format":"json"`),
+				checkstr.Contains(sent[1], "autograder-zero-test"),
 			),
 		)
 	})

@@ -38,14 +38,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `cmd/termlogging` binary with the composition in `internal/autograder/term`,
     the config in `internal/config/term/config` and the fixed names
     in `internal/lab/term/table`;
-  - 25 checks in the `internal/step/term/` group: the cluster topology and the schema,
+  - 26 checks in the `internal/step/term/` group: the cluster topology and the schema,
     the file volumes, the REST API contract, the parsers of the three log formats
     through control envelopes in `logs.raw`, the `file_ingest` DAG of Airflow,
-    the streamer with the consumer lag, the marts with the dead service
-    and the error spike scenarios, the Superset dashboard and the broker outage;
+    the streamer with the consumer lag, the marts with the views that feed them,
+    the dead service and the error spike scenarios, the Superset dashboard
+    and the broker outage;
   - new clients: `superset` over REST, `compose`, `makefile` and `file`
     over the shell of the student's repository, and the `Lag` method of the Kafka client
     for the consumer group offsets;
+  - the `Exec` method of the ClickHouse client for the control inserts
+    that bypass the application;
   - `reusable_term_logging.yml` workflow: one job that starts the student's stack,
     runs `make setup` and the term checks, validating `.termrc` with `TERM=logging`;
   - `make termlogging` target for the local reference implementation in `dev/term/`

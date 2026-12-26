@@ -4,18 +4,20 @@ Guidance for AI agents working in this repository.
 
 ## Project overview
 
-- Course repository for big data labs and seminars, based on the ClickHouse model of an
-  energy company ("EnergoSbyt").
+- Course repository for big data labs, seminars and term works, based on the ClickHouse model
+  of an energy company ("EnergoSbyt").
 - `lab/` contains student assignments. Each lab has a `README.md` (in Russian) that is the student-facing spec.
+- `term/` contains term work specs: `term/logging/` is the course project spec of this year.
 - `prac/` contains seminar materials. Do not change `prac/` unless the task says so.
 - `autograder/` is a Go module that checks student solutions in GitHub Actions.
-- `dev/` contains local student project imitations for testing the autograder (not committed).
-- `make/lab.mk` provides `make labN` targets that bring up the dev student project,
-  prepare its data and run the autograder of lab N against it.
+- `dev/` contains local student project imitations for testing the autograder (not committed):
+  `dev/student/` for the labs and `dev/term/` for the term work.
+- `make/lab.mk` provides `make labN` and `make termlogging` targets that bring up the matching
+  dev project, prepare its data and run the autograder against it.
 
 ## Language
 
-- Student-facing text (lab READMEs, FAQ) is in Russian.
+- Student-facing text (lab and term work READMEs, FAQ) is in Russian.
 - Code, comments, GoDoc, commit messages and this file are in English.
 
 ## Code style
@@ -70,6 +72,9 @@ Guidance for AI agents working in this repository.
 - Values are passed as query arguments, never concatenated into SQL.
   The cluster name in `clusterAllReplicas(...)` and `remote(...)` is the only exception:
   the table function accepts only a literal as its argument.
+- The ClickHouse client also runs `Exec`: control inserts that bypass the student's
+  application, as the term work mart views step does. The values follow the same
+  query-arguments rule.
 
 ### Values and variables
 
@@ -77,7 +82,8 @@ Guidance for AI agents working in this repository.
   Structured spec data is exported (`var Tables = ...Table{...}`) and is the only exception.
 - No private struct types in step packages.
   If a step needs a data type, export it (`Table`, `Column`).
-- Table names live in the shared `internal/lab/lab2/table/` package as exported constants.
+- Table names live in the shared `internal/lab/lab2/table/` and `internal/lab/term/table/`
+  packages as exported constants.
   Other single-use values (minimums, thresholds, scalars) go inline at the point of use.
 - Every test case builds its own fake or input inline,
   without shared helper variables across cases.
@@ -110,6 +116,31 @@ Guidance for AI agents working in this repository.
 - The lab 1 workflow for single-node submissions is `reusable_energosbyt_lab1.yml`
   (aliasing `energosbyt.lab.yml` with `lab: 1`).
 
+## Term works
+
+- A term work lives in `term/<topic>/`: `term/logging/` is the spec
+  of the course project "Log collection system" and the source of truth
+  for its checks, the same way a lab README is.
+- The autograder binary of a term work is `cmd/<term><topic>`
+  (`cmd/termlogging` for `TERM=logging`); it takes no lab argument
+  and runs no lab regressions: a term work is standalone.
+- The composition for a term work lives in `internal/autograder/<term>/steps.go`
+  (`internal/autograder/term/steps.go`), the config in `internal/config/<term>/config/`
+  and the fixed names in `internal/lab/<term>/table/`.
+- The steps of a term work live in their own group `internal/step/term/<operation>/`;
+  the lab step groups are tied to the lab tables and are not reused,
+  only `ping` is shared.
+- The term work spec uses zero values instead of NULL everywhere: schema, envelope,
+  API answers. The schema step rejects any `Nullable` column in the whole student database.
+- The workflow of a term work is `reusable_term_logging.yml`: one job
+  that starts the stack, runs `make setup` and the term checks.
+  The universal lab router `energosbyt.lab.yml` is NOT extended for term works:
+  students call the reusable workflow directly
+  (`sitnikovik/abds/.github/workflows/reusable_term_logging.yml@master`).
+- Students set `TERM=logging` in `.termrc` at the root of their repository.
+  The workflow checks the file and exports `STUDENT_REPO`
+  so the checks can run `docker compose` and `make` in the student's repository.
+
 ## Tests
 
 - Express every expectation with `buggles`. Use testify only as the `t` binding via `assert.NoError`.
@@ -139,3 +170,5 @@ Guidance for AI agents working in this repository.
 - `make -C autograder unit-test`: unit tests only.
 - `make labN`: brings up the dev student project (`dev/student/`),
   prepares its data and runs the lab N autograder against it.
+- `make termlogging`: brings up the local term work reference (`dev/term/`),
+  prepares its data and runs the term work autograder against it.

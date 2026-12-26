@@ -126,3 +126,8 @@ func (c *Conn) Query(_ context.Context, _ string, _ ...any) (chdriver.Rows, erro
 	}
 	return c.rows, nil
 }
+
+// Exec returns the error the fake was created with.
+func (c *Conn) Exec(_ context.Context, _ string, _ ...any) error {
+	return c.err
+}

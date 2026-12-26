@@ -4,18 +4,20 @@ Guidance for AI agents working in this repository.
 
 ## Project overview
 
-- Course repository for big data labs and seminars, based on the ClickHouse model of an
-  energy company ("EnergoSbyt").
+- Course repository for big data labs, seminars and term works, based on the ClickHouse model
+  of an energy company ("EnergoSbyt").
 - `lab/` contains student assignments. Each lab has a `README.md` (in Russian) that is the student-facing spec.
+- `term/` contains term work specs: `term/logging/` is the course project spec of this year.
 - `prac/` contains seminar materials. Do not change `prac/` unless the task says so.
 - `autograder/` is a Go module that checks student solutions in GitHub Actions.
-- `dev/` contains local student project imitations for testing the autograder (not committed).
-- `make/lab.mk` provides `make labN` targets that bring up the dev student project,
-  prepare its data and run the autograder of lab N against it.
+- `dev/` contains local student project imitations for testing the autograder (not committed):
+  `dev/student/` for the labs and `dev/term/` for the term work.
+- `make/lab.mk` provides `make labN` and `make termlogging` targets that bring up the matching
+  dev project, prepare its data and run the autograder against it.
 
 ## Language
 
-- Student-facing text (lab READMEs, FAQ) is in Russian.
+- Student-facing text (lab and term work READMEs, FAQ) is in Russian.
 - Code, comments, GoDoc, commit messages and this file are in English.
 
 ## Code style
@@ -70,6 +72,9 @@ Guidance for AI agents working in this repository.
 - Values are passed as query arguments, never concatenated into SQL.
   The cluster name in `clusterAllReplicas(...)` and `remote(...)` is the only exception:
   the table function accepts only a literal as its argument.
+- The ClickHouse client also runs `Exec`: control inserts that bypass the student's
+  application, as the term work mart views step does. The values follow the same
+  query-arguments rule.
 
 ### Values and variables
 
@@ -77,7 +82,8 @@ Guidance for AI agents working in this repository.
   Structured spec data is exported (`var Tables = ...Table{...}`) and is the only exception.
 - No private struct types in step packages.
   If a step needs a data type, export it (`Table`, `Column`).
-- Table names live in the shared `internal/lab/lab2/table/` package as exported constants.
+- Table names live in the shared `internal/lab/lab2/table/` and `internal/lab/term/table/`
+  packages as exported constants.
   Other single-use values (minimums, thresholds, scalars) go inline at the point of use.
 - Every test case builds its own fake or input inline,
   without shared helper variables across cases.
@@ -124,6 +130,8 @@ Guidance for AI agents working in this repository.
 - The steps of a term work live in their own group `internal/step/term/<operation>/`;
   the lab step groups are tied to the lab tables and are not reused,
   only `ping` is shared.
+- The term work spec uses zero values instead of NULL everywhere: schema, envelope,
+  API answers. The schema step rejects any `Nullable` column in the whole student database.
 - The workflow of a term work is `reusable_term_logging.yml`: one job
   that starts the stack, runs `make setup` and the term checks.
   The universal lab router `energosbyt.lab.yml` is NOT extended for term works:

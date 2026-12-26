@@ -226,6 +226,42 @@ func TestClient_Strings(t *testing.T) {
 	})
 }
 
+func TestClient_Exec(t *testing.T) {
+	t.Parallel()
+
+	t.Run("returns nil on success", func(t *testing.T) {
+		t.Parallel()
+		err := clickhouse.
+			NewClient(
+				driver.NewConn(nil, nil),
+			).
+			Exec(
+				context.Background(),
+				"INSERT INTO t VALUES (1)",
+			)
+		assert.NoError(
+			t,
+			errs.NoError(err),
+		)
+	})
+
+	t.Run("fails when the query fails", func(t *testing.T) {
+		t.Parallel()
+		err := clickhouse.
+			NewClient(
+				driver.NewConn(nil, errors.New("connection refused")),
+			).
+			Exec(
+				context.Background(),
+				"INSERT INTO t VALUES (1)",
+			)
+		assert.NoError(
+			t,
+			errs.Contains(err, "run query"),
+		)
+	})
+}
+
 func TestOpen(t *testing.T) {
 	t.Parallel()
 

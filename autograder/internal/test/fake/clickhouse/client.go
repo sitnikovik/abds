@@ -98,6 +98,10 @@ type stringsSeqRule struct {
 type Client struct {
 	// err is returned for every query when it is not nil.
 	err error
+	// execErr is returned by Exec when it is not nil.
+	execErr error
+	// execs are the queries Exec has run.
+	execs []string
 	// counts are the rules for Count.
 	counts []countRule
 	// countArgs are the arg rules for Count.
@@ -203,6 +207,13 @@ func WithCountSequence(substr string, counts ...uint64) Option {
 func WithError(err error) Option {
 	return func(c *Client) {
 		c.err = err
+	}
+}
+
+// WithExecError makes every Exec fail with err.
+func WithExecError(err error) Option {
+	return func(c *Client) {
+		c.execErr = err
 	}
 }
 
@@ -322,4 +333,23 @@ func (c *Client) Strings(_ context.Context, query string, _ int, args ...any) ([
 		}
 	}
 	return nil, fmt.Errorf("no strings rule matches query %q", query)
+}
+
+// Exec records the query and returns the error of the fake.
+//
+// The WithError error wins over the WithExecError one.
+func (c *Client) Exec(_ context.Context, query string, _ ...any) error {
+	if c.err != nil {
+		return c.err
+	}
+	if c.execErr != nil {
+		return c.execErr
+	}
+	c.execs = append(c.execs, query)
+	return nil
+}
+
+// Execs returns the queries Exec has run.
+func (c *Client) Execs() []string {
+	return append([]string(nil), c.execs...)
 }

@@ -1,0 +1,38 @@
+@startuml
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+
+rectangle "Файлы\ndata/logs/" as files
+rectangle "POST /logs" as http
+rectangle "Стример\n(фон)" as streamer
+
+package "Airflow" {
+  rectangle "DAG file_ingest\nбатчевый продюсер" as dag
+}
+
+package "app" {
+  rectangle "HTTP-сервер\nвалидация\nлокальный буфер\n(брокер недоступен)" as application
+}
+
+queue "Kafka\nlogs.raw" as kafka
+
+rectangle "Консьюмер\nпарсинг, группа logs_ingest\nбитые строки отбрасываются\n(счётчик в /metrics)" as consumer
+
+database "Кластер ClickHouse 3 × 2\nlogs_dist, mart_*_dist" as ch
+
+rectangle "GET /logs/search" as search
+rectangle "Superset\nаналитика" as superset
+rectangle "Prometheus + Grafana\nмониторинг" as monitoring
+
+files --> dag
+http --> application
+streamer --> kafka
+dag --> kafka
+application --> kafka
+kafka --> consumer
+consumer --> ch
+ch --> search
+ch --> superset
+ch --> monitoring
+@enduml

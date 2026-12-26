@@ -4,11 +4,12 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/sitnikovik/buggles/expect"
 	checkerr "github.com/sitnikovik/buggles/expect/errors"
 	"github.com/sitnikovik/buggles/expect/number"
 	"github.com/sitnikovik/buggles/expect/strings"
-	"github.com/stretchr/testify/assert"
 
 	impl "github.com/sitnikovik/abds/autograder/internal/client/kafka"
 )
@@ -20,7 +21,10 @@ func TestClient_Send(t *testing.T) {
 		t.Parallel()
 		producer := NewProducer(nil)
 		err := impl.
-			NewClient(producer).
+			NewClient(
+				producer,
+				NewLagSource(),
+			).
 			Send(
 				"gauges_shard1",
 				`{"realty_id":1}`,
@@ -39,7 +43,10 @@ func TestClient_Send(t *testing.T) {
 	t.Run("returns the error of the producer", func(t *testing.T) {
 		t.Parallel()
 		err := impl.
-			NewClient(NewProducer(errors.New("boom"))).
+			NewClient(
+				NewProducer(errors.New("boom")),
+				NewLagSource(),
+			).
 			Send(
 				"gauges_shard1",
 				`{}`,

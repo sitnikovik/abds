@@ -86,6 +86,42 @@ func TestNewRequest(t *testing.T) {
 	})
 }
 
+func TestNewTextRequest(t *testing.T) {
+	t.Parallel()
+
+	t.Run("sends the text as is with a JSON content type", func(t *testing.T) {
+		t.Parallel()
+		req, err := httpx.NewTextRequest(
+			context.Background(),
+			http.MethodPost,
+			"http://localhost:8080/logs",
+			`{"created_at":`,
+		)
+		assert.NoError(
+			t,
+			expect.All(
+				checkerr.NoError(err),
+				checkstr.Equal(req.Method, http.MethodPost),
+				checkstr.Equal(req.Header.Get("Content-Type"), "application/json"),
+			),
+		)
+	})
+
+	t.Run("fails on an invalid url", func(t *testing.T) {
+		t.Parallel()
+		_, err := httpx.NewTextRequest(
+			context.Background(),
+			http.MethodPost,
+			"://bad",
+			"",
+		)
+		assert.NoError(
+			t,
+			checkerr.Contains(err, "build request"),
+		)
+	})
+}
+
 func TestReadBody(t *testing.T) {
 	t.Parallel()
 
@@ -129,6 +165,29 @@ func TestStatus(t *testing.T) {
 		assert.NoError(
 			t,
 			number.Equal(http.StatusOK, http.StatusOK),
+		)
+	})
+}
+
+func TestStatusOf(t *testing.T) {
+	t.Parallel()
+
+	t.Run("passes on the expected status", func(t *testing.T) {
+		t.Parallel()
+		assert.NoError(
+			t,
+			httpx.StatusOf(http.StatusAccepted, http.StatusAccepted),
+		)
+	})
+
+	t.Run("fails on another status", func(t *testing.T) {
+		t.Parallel()
+		assert.NoError(
+			t,
+			checkerr.Contains(
+				httpx.StatusOf(http.StatusAccepted, http.StatusOK),
+				"status code must be 200",
+			),
 		)
 	})
 }

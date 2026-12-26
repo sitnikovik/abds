@@ -1,4 +1,4 @@
-// Package clickhouse provides a read-only client over the ClickHouse native protocol.
+// Package clickhouse provides a client over the ClickHouse native protocol.
 package clickhouse
 
 import (
@@ -13,6 +13,9 @@ import (
 type conn interface {
 	// Query runs the query with args and returns the rows it selects.
 	Query(ctx context.Context, query string, args ...any) (chdriver.Rows, error)
+
+	// Exec runs the query without reading anything back.
+	Exec(ctx context.Context, query string, args ...any) error
 }
 
 // Client runs queries against a ClickHouse server.
@@ -90,4 +93,15 @@ func (c Client) Strings(
 		return nil, fmt.Errorf("iterate rows: %w", err)
 	}
 	return out, nil
+}
+
+// Exec runs the query without reading anything back.
+//
+// It returns an error if the query fails.
+func (c Client) Exec(ctx context.Context, query string, args ...any) error {
+	err := c.conn.Exec(ctx, query, args...)
+	if err != nil {
+		return fmt.Errorf("run query: %w", err)
+	}
+	return nil
 }
